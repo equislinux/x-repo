@@ -5,6 +5,13 @@ All notable changes to the x-repo project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **xpm 0.1.1-1**: parallel downloads, signature verification and metadata
+  parsing for upgrades; a validated package cache and cached signatures are
+  reused; repository sync is conditional (ETag/304 with local SHA validation)
+  and fetches `.db`/`.files` concurrently. Package metadata records are staged
+  before upgrades replace files, and failed signatures are reported before
+  metadata is parsed. Older `xpm-0.1.0-38` artifacts are kept in the
+  repository directory.
 - **xpm 0.1.0-38**: fix `xpm bootstrap` for clean chroots: sync and verify
   with the host keyring and copy its public material (including
   `trustedkeys.gpg`) into the target. This repairs `xpm-aur` chroot template
