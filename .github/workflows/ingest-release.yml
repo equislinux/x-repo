@@ -21,7 +21,7 @@ jobs:
     container:
       image: archlinux:base-devel
     env:
-      GNUPGHOME: ${{ runner.temp }}/gnupg
+      GNUPGHOME: /tmp/x-repo-gnupg
       X_REPO_SIGN_KEY: ${{ secrets.X_REPO_GPG_KEY_FPR }}
       GPG_PASSPHRASE: ${{ secrets.X_REPO_GPG_PASSPHRASE }}
     steps:
