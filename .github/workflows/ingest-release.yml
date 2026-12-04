@@ -1,17 +1,15 @@
 name: Ingest locked releases
 
 on:
-  pull_request:
-    paths:
-      - packages.lock.toml
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - ready_for_review
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch containing the packages.lock.toml change
+        required: true
+        type: string
 
 concurrency:
-  group: ingest-lock-${{ github.event.pull_request.number }}
+  group: ingest-lock-${{ inputs.branch }}
   cancel-in-progress: false
 
 permissions:
@@ -23,7 +21,6 @@ env:
 
 jobs:
   ingest:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     container:
       image: archlinux:base-devel
@@ -36,10 +33,10 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed git
 
-      - name: Checkout pull request
+      - name: Checkout trusted main
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
+          ref: main
           fetch-depth: 0
 
       - name: Install tools
@@ -61,6 +58,15 @@ jobs:
           printf '%s' "$GPG_PRIVATE_KEY_B64" | base64 -d | gpg --batch --import
           gpg --batch --list-secret-keys "$X_REPO_SIGN_KEY" >/dev/null
 
+      - name: Load lock from branch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          [[ "$BRANCH" != "main" && "$BRANCH" != "dev" ]] || { echo "refusing to commit artifacts to $BRANCH" >&2; exit 1; }
+          git check-ref-format --branch "$BRANCH"
+          git fetch -q origin "$BRANCH"
+          git show "FETCH_HEAD:packages.lock.toml" > packages.lock.toml
+
       - name: Ingest locked releases
         env:
           GH_TOKEN: ${{ github.token }}
@@ -68,10 +74,10 @@ jobs:
           chmod +x scripts/ingest-release.sh
           ./scripts/ingest-release.sh
 
-      - name: Commit artifacts to the pull request
+      - name: Commit artifacts to branch
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BRANCH: ${{ inputs.branch }}
         run: |
           cd "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
           rm -rf .git
@@ -80,9 +86,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q origin "$HEAD_REF"
-          git update-ref "refs/heads/$HEAD_REF" FETCH_HEAD
-          git symbolic-ref HEAD "refs/heads/$HEAD_REF"
+          git fetch -q origin "$BRANCH"
+          git update-ref "refs/heads/$BRANCH" FETCH_HEAD
+          git symbolic-ref HEAD "refs/heads/$BRANCH"
           git reset -q --mixed HEAD
           if git diff --quiet -- public/repo/x86_64 public/x/x86_64; then
             echo "No repository changes to publish"
@@ -90,4 +96,4 @@ jobs:
           fi
           git add public/repo/x86_64 public/x/x86_64
           git commit -m "chore(repo): ingest locked releases"
-          git push origin "HEAD:$HEAD_REF"
+          git push origin "HEAD:$BRANCH"
