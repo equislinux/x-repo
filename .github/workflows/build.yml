@@ -44,9 +44,9 @@ jobs:
           test -f public/repo/x86_64/x-release-*.pkg.tar.zst && echo "x-release package present"
 
       - name: Upload Pages Artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: ./out
 
       - name: Deploy to GitHub Pages
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
