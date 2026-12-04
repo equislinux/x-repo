@@ -11,12 +11,13 @@ ingested from GitHub release assets. The approved versions live in
    `SHA256SUMS`.
 2. Update `packages.lock.toml` in a PR to `main` with the release tag and exact
    asset names.
-3. The **Ingest locked releases** workflow runs for that PR. It downloads the
-   pinned assets, verifies their `SHA256SUMS`, signs them with the project key,
-   removes older versions of the same packages and rebuilds both repository
-   databases.
-4. The workflow commits the generated artifacts to the same PR. Review the lock
-   change and the artifacts together, then merge.
+3. Run **Ingest locked releases** manually from Actions on `main`, passing the
+   lock branch name. The workflow always runs the trusted script from `main`.
+   It downloads the pinned assets, verifies their `SHA256SUMS`, signs them with
+   the project key, removes older versions of the same packages and rebuilds
+   both repository databases.
+4. The workflow commits the generated artifacts to the lock branch. Review the
+   lock change and the artifacts together, then merge.
 5. The `Deploy Website to GitHub Pages` workflow runs automatically for changes
    under `public/`.
 
