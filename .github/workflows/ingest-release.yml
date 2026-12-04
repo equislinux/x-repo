@@ -64,6 +64,7 @@ jobs:
         run: |
           [[ "$BRANCH" != "main" && "$BRANCH" != "dev" ]] || { echo "refusing to commit artifacts to $BRANCH" >&2; exit 1; }
           git check-ref-format --branch "$BRANCH"
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git fetch -q origin "$BRANCH"
           git show "FETCH_HEAD:packages.lock.toml" > packages.lock.toml
 
