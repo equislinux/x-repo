@@ -66,15 +66,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cd "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
-          pwd
-          test -d .git || { echo "missing .git in $PWD" >&2; exit 1; }
+          rm -rf .git
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q origin main
+          git update-ref refs/heads/main FETCH_HEAD
+          git symbolic-ref HEAD refs/heads/main
+          git reset -q --mixed HEAD
           if git diff --quiet -- public/repo/x86_64 public/x/x86_64; then
             echo "No repository changes to publish"
             exit 0
           fi
           branch="ingest/lock-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git add public/repo/x86_64 public/x/x86_64
           git commit -m "chore(repo): ingest locked releases"
