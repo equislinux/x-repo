@@ -57,6 +57,7 @@ jobs:
           ./scripts/ingest-release.sh
 
       - name: Open ingestion PR
+        working-directory: ${{ github.workspace }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
