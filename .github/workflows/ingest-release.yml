@@ -65,6 +65,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          cd "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
+          pwd
+          test -d .git || { echo "missing .git in $PWD" >&2; exit 1; }
           if git diff --quiet -- public/repo/x86_64 public/x/x86_64; then
             echo "No repository changes to publish"
             exit 0
