@@ -25,6 +25,10 @@ jobs:
       X_REPO_SIGN_KEY: ${{ secrets.X_REPO_GPG_KEY_FPR }}
       GPG_PASSPHRASE: ${{ secrets.X_REPO_GPG_PASSPHRASE }}
     steps:
+      - name: Install git before checkout
+        run: |
+          pacman -Syu --noconfirm --needed git
+
       - name: Checkout
         uses: actions/checkout@v4
         with:
@@ -32,7 +36,7 @@ jobs:
 
       - name: Install tools
         run: |
-          pacman -Syu --noconfirm --needed base-devel git github-cli python gnupg rust cargo
+          pacman -S --noconfirm --needed base-devel github-cli python gnupg rust cargo
 
       - name: Build xpkg
         run: |
