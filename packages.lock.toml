@@ -20,3 +20,5 @@ repo = "equislinux/xgen"
 tag = "v0.1.0"
 pacman = "xgen-0.1.0-1-x86_64.pkg.tar.zst"
 native = "xgen-0.1.0-1-x86_64.xp"
+
+# Trigger the lock ingestion workflow.
