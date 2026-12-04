@@ -10,11 +10,12 @@ ingieren desde los assets de GitHub Releases. Las versiones aprobadas viven en
    `equislinux/xpm`), generando el `.pkg.tar.zst`, el `.xp` y `SHA256SUMS`.
 2. Actualiza `packages.lock.toml` en un PR a `main` con el tag y los nombres
    exactos de los assets.
-3. El workflow **Ingest locked releases** se ejecuta para ese PR. Descarga los
-   assets fijados, verifica sus `SHA256SUMS`, los firma con la clave del
-   proyecto, elimina versiones anteriores de los mismos paquetes y reconstruye
-   ambas bases de datos.
-4. El workflow commitea los artefactos generados en el mismo PR. Revisa el
+3. Ejecuta **Ingest locked releases** manualmente desde Actions en `main`,
+   indicando la rama del lock. El workflow siempre ejecuta el script confiable
+   de `main`. Descarga los assets fijados, verifica sus `SHA256SUMS`, los firma
+   con la clave del proyecto, elimina versiones anteriores de los mismos
+   paquetes y reconstruye ambas bases de datos.
+4. El workflow commitea los artefactos generados en la rama del lock. Revisa el
    cambio del lock y los artefactos juntos, y mergea.
 5. El workflow `Deploy Website to GitHub Pages` se ejecuta automáticamente para
    cambios bajo `public/`.
