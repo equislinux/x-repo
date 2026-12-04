@@ -2,6 +2,12 @@ name: Deploy Website to GitHub Pages
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/repo/**"
+      - "public/x/**"
 
 permissions:
   contents: read
