@@ -1,25 +1,25 @@
 # Ingesting package releases
 
-The external packages in `[x]` are published from their own repositories and
-ingested from GitHub release assets. The approved versions live in
-`packages.lock.toml`.
+The external packages in `[x]` are published from their own repositories.
+Release tags are created automatically when `main` carries a new version.
 
 ## Flow
 
-1. Publish the release in the package repository (for example
-   `equislinux/xpm`), producing both `.pkg.tar.zst` and `.xp` assets plus
-   `SHA256SUMS`.
-2. Update `packages.lock.toml` in a PR to `main` with the release tag and exact
-   asset names.
-3. Run **Ingest locked releases** manually from Actions on `main`, passing the
-   lock branch name. The workflow always runs the trusted script from `main`.
-   It downloads the pinned assets, verifies their `SHA256SUMS`, signs them with
-   the project key, removes older versions of the same packages and rebuilds
-   both repository databases.
-4. The workflow commits the generated artifacts to the lock branch. Review the
-   lock change and the artifacts together, then merge.
-5. The `Deploy Website to GitHub Pages` workflow runs automatically for changes
-   under `public/`.
+1. Merge a version change to `main` in `equislinux/xpm`, `equislinux/xpm-aur`
+   or `equislinux/xgen`. The `Tag release` workflow creates `vX.Y.Z` and
+   dispatches the package release workflow.
+2. Run **Ingest latest releases** manually from the Actions tab on `main`.
+3. For every entry in `packages.toml`, the workflow reads the latest GitHub
+   release, compares it with the version already published in `[x]`, and only
+   updates packages with a greater version. Packages that are already current
+   or newer are left untouched.
+4. Updated packages are signed, older files for those packages are removed, and
+   both repository databases are rebuilt.
+5. The workflow pushes an `ingest/latest-*` branch and writes its compare URL to
+   the run summary. Open the PR and merge it; the Pages deploy is automatic.
+
+The manual trigger means you can publish one, two or all three packages when
+they are ready. Running it again later only processes whatever is still newer.
 
 ## Signing
 
@@ -34,7 +34,6 @@ repository by default.
 
 ## Retention
 
-`[x]` keeps only the versions named in the lock for the managed packages.
-Historical versions remain available as GitHub release assets. `x-scripts`
-and the distro-owned packages continue to follow their existing build/import
-flow.
+`[x]` keeps only the latest version of each package managed by `packages.toml`.
+Historical versions remain available as GitHub release assets. `x-scripts` and
+the distro-owned packages keep their existing build/import flow.
