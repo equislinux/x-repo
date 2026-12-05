@@ -1,0 +1,12 @@
+# Package repositories checked by the manual "Ingest latest releases" workflow.
+# The workflow compares each repository's latest release with the version
+# already published in [x] and only updates packages with a newer version.
+
+[packages.xpm]
+repo = "equislinux/xpm"
+
+[packages.xpm-aur]
+repo = "equislinux/xpm-aur"
+
+[packages.xgen]
+repo = "equislinux/xgen"
