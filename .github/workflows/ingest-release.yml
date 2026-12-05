@@ -1,15 +1,10 @@
-name: Ingest locked releases
+name: Ingest latest releases
 
 on:
   workflow_dispatch:
-    inputs:
-      branch:
-        description: Branch containing the packages.lock.toml change
-        required: true
-        type: string
 
 concurrency:
-  group: ingest-lock-${{ inputs.branch }}
+  group: ingest-latest-releases
   cancel-in-progress: false
 
 permissions:
@@ -33,10 +28,9 @@ jobs:
         run: |
           pacman -Syu --noconfirm --needed git
 
-      - name: Checkout trusted main
+      - name: Checkout main
         uses: actions/checkout@v4
         with:
-          ref: main
           fetch-depth: 0
 
       - name: Install tools
@@ -58,43 +52,35 @@ jobs:
           printf '%s' "$GPG_PRIVATE_KEY_B64" | base64 -d | gpg --batch --import
           gpg --batch --list-secret-keys "$X_REPO_SIGN_KEY" >/dev/null
 
-      - name: Load lock from branch
+      - name: Ingest newer releases
         env:
-          BRANCH: ${{ inputs.branch }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          [[ "$BRANCH" != "main" && "$BRANCH" != "dev" ]] || { echo "refusing to commit artifacts to $BRANCH" >&2; exit 1; }
-          git check-ref-format --branch "$BRANCH"
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git fetch -q origin "$BRANCH"
-          git show "FETCH_HEAD:packages.lock.toml" > packages.lock.toml
+          chmod +x scripts/ingest-latest.sh
+          ./scripts/ingest-latest.sh
 
-      - name: Ingest locked releases
+      - name: Create ingestion branch
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          chmod +x scripts/ingest-release.sh
-          ./scripts/ingest-release.sh
-
-      - name: Commit artifacts to branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ inputs.branch }}
         run: |
           cd "${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is not set}"
-          rm -rf .git
-          git init -q
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          git fetch -q origin "$BRANCH"
-          git update-ref "refs/heads/$BRANCH" FETCH_HEAD
-          git symbolic-ref HEAD "refs/heads/$BRANCH"
-          git reset -q --mixed HEAD
           if git diff --quiet -- public/repo/x86_64 public/x/x86_64; then
             echo "No repository changes to publish"
             exit 0
           fi
+          branch="ingest/latest-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
           git add public/repo/x86_64 public/x/x86_64
-          git commit -m "chore(repo): ingest locked releases"
-          git push origin "HEAD:$BRANCH"
+          git commit -m "chore(repo): ingest latest releases"
+          git push -u origin "$branch"
+          {
+            echo "### Repository updated"
+            echo
+            echo "Open and merge the PR:"
+            echo
+            echo "https://github.com/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+          } >>"$GITHUB_STEP_SUMMARY"
